@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Task {
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  descriptionHtml String? // Rich HTML content from Canvas
+  htmlUrl       String?   // Direct link to Canvas assignment
+  dueDate       DateTime?
+  estimatedTime Int?      // in minutes
+  status        String @default("TODO") // TODO, IN_PROGRESS, DONE
+  priority      String @default("MEDIUM") // LOW, MEDIUM, HIGH
+  source        String @default("MANUAL") // MANUAL, CANVAS, AI
+  canvasId      String?
+  parentId      String?
+  parent        Task?     @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks      Task[]    @relation("Subtasks")
+  attachments   TaskAttachment[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model TaskAttachment {
+  id           String   @id @default(cuid())
+  taskId       String
+  task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  fileName     String
+  fileUrl      String
+  fileType     String   // MIME type
+  fileSize     Int?     // in bytes
+  canvasFileId String?  // Canvas file ID reference
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Settings {
+  id                 String @id @default(cuid())
+  schedulingAlgorithm String @default("BASIC")
+  workHoursStart     Int    @default(9)
+  workHoursEnd       Int    @default(17)
+}
